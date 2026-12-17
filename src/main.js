@@ -8,6 +8,7 @@ import 'element-plus/theme-chalk/dark/css-vars.css'
 import locale from 'element-plus/es/locale/lang/zh-cn'
 
 import '@/assets/styles/index.scss' // global css
+import '@/assets/styles/responsive.scss'
 
 import App from './App'
 import store from './store'
@@ -41,6 +42,9 @@ import FileUpload from "@/components/FileUpload"
 import ImageUpload from "@/components/ImageUpload"
 // 图片预览组件
 import ImagePreview from "@/components/ImagePreview"
+// 飞鹰媒体组件：后台统一用本地上传维护图片，不再手填地址
+import MediaUpload from "@/components/MediaUpload"
+import MediaThumb from "@/components/MediaThumb"
 // 字典标签组件
 import DictTag from '@/components/DictTag'
 
@@ -63,6 +67,8 @@ app.component('Pagination', Pagination)
 app.component('FileUpload', FileUpload)
 app.component('ImageUpload', ImageUpload)
 app.component('ImagePreview', ImagePreview)
+app.component('MediaUpload', MediaUpload)
+app.component('MediaThumb', MediaThumb)
 app.component('RightToolbar', RightToolbar)
 app.component('Editor', Editor)
 

@@ -100,6 +100,7 @@ function filterChildren(childrenMap, lastRouter = false) {
 export function filterDynamicRoutes(routes) {
   const res = []
   routes.forEach(route => {
+    if (route.enabled === false) return
     if (route.permissions) {
       if (auth.hasPermiOr(route.permissions)) {
         res.push(route)

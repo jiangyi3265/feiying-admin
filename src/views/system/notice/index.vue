@@ -150,7 +150,7 @@
          </el-form>
          <template #footer>
             <div class="dialog-footer">
-               <el-button type="primary" @click="submitForm">确 定</el-button>
+               <el-button type="primary" :loading="submitting" :disabled="submitting" @click="submitForm">确 定</el-button>
                <el-button @click="cancel">取 消</el-button>
             </div>
          </template>
@@ -197,6 +197,10 @@ function getList() {
   listNotice(queryParams.value).then(response => {
     noticeList.value = response.rows
     total.value = response.total
+  }).catch(() => {
+    noticeList.value = []
+    total.value = 0
+  }).finally(() => {
     loading.value = false
   })
 }
@@ -253,28 +257,34 @@ function handleUpdate(row) {
     form.value = response.data
     open.value = true
     title.value = "修改公告"
-  })
+  }).catch(() => {})
 }
 
 /** 提交按钮 */
-function submitForm() {
-  proxy.$refs["noticeRef"].validate(valid => {
-    if (valid) {
-      if (form.value.noticeId != undefined) {
-        updateNotice(form.value).then(response => {
+const submitting = ref(false)
+async function submitForm() {
+  if (submitting.value) return
+  submitting.value = true
+  try {
+    if (!await proxy.$refs['noticeRef'].validate().catch(() => false)) return
+    if (form.value.noticeId != undefined) {
+        await updateNotice(form.value).then(response => {
           proxy.$modal.msgSuccess("修改成功")
           open.value = false
           getList()
         })
       } else {
-        addNotice(form.value).then(response => {
+        await addNotice(form.value).then(response => {
           proxy.$modal.msgSuccess("新增成功")
           open.value = false
           getList()
         })
       }
-    }
-  })
+  } catch {
+    // The request interceptor displays the error; keep the form for retry.
+  } finally {
+    submitting.value = false
+  }
 }
 
 /** 删除按钮操作 */

@@ -81,16 +81,16 @@
               <el-table-column label="操作" align="center" width="150" class-name="small-padding fixed-width">
                 <template #default="scope">
                   <el-tooltip content="修改" placement="top" v-if="scope.row.userId !== 1">
-                    <el-button link type="primary" icon="Edit" @click="handleUpdate(scope.row)" v-hasPermi="['system:user:edit']"></el-button>
+                    <el-button link type="primary" icon="Edit" aria-label="修改" @click="handleUpdate(scope.row)" v-hasPermi="['system:user:edit']"></el-button>
                   </el-tooltip>
                   <el-tooltip content="删除" placement="top" v-if="scope.row.userId !== 1">
-                    <el-button link type="primary" icon="Delete" @click="handleDelete(scope.row)" v-hasPermi="['system:user:remove']"></el-button>
+                    <el-button link type="primary" icon="Delete" aria-label="删除" @click="handleDelete(scope.row)" v-hasPermi="['system:user:remove']"></el-button>
                   </el-tooltip>
                   <el-tooltip content="重置密码" placement="top" v-if="scope.row.userId !== 1">
-                    <el-button link type="primary" icon="Key" @click="handleResetPwd(scope.row)" v-hasPermi="['system:user:resetPwd']"></el-button>
+                    <el-button link type="primary" icon="Key" aria-label="重置密码" @click="handleResetPwd(scope.row)" v-hasPermi="['system:user:resetPwd']"></el-button>
                   </el-tooltip>
                   <el-tooltip content="分配角色" placement="top" v-if="scope.row.userId !== 1">
-                    <el-button link type="primary" icon="CircleCheck" @click="handleAuthRole(scope.row)" v-hasPermi="['system:user:edit']"></el-button>
+                    <el-button link type="primary" icon="CircleCheck" aria-label="分配角色" @click="handleAuthRole(scope.row)" v-hasPermi="['system:user:edit']"></el-button>
                   </el-tooltip>
                 </template>
               </el-table-column>
@@ -182,15 +182,15 @@
       </el-form>
       <template #footer>
         <div class="dialog-footer">
-          <el-button type="primary" @click="submitForm">确 定</el-button>
+          <el-button type="primary" :loading="submitting" :disabled="submitting" @click="submitForm">确 定</el-button>
           <el-button @click="cancel">取 消</el-button>
         </div>
       </template>
     </el-dialog>
 
     <!-- 用户导入对话框 -->
-    <el-dialog :title="upload.title" v-model="upload.open" width="400px" append-to-body>
-      <el-upload ref="uploadRef" :limit="1" accept=".xlsx, .xls" :headers="upload.headers" :action="upload.url + '?updateSupport=' + upload.updateSupport" :disabled="upload.isUploading" :on-progress="handleFileUploadProgress" :on-success="handleFileSuccess" :on-change="handleFileChange" :on-remove="handleFileRemove" :auto-upload="false" drag>
+    <el-dialog :title="upload.title" v-model="upload.open" width="400px" append-to-body :show-close="!upload.isUploading" :close-on-click-modal="!upload.isUploading" :close-on-press-escape="!upload.isUploading">
+      <el-upload ref="uploadRef" :limit="1" accept=".xlsx, .xls" :headers="upload.headers" :action="upload.url + '?updateSupport=' + upload.updateSupport" :disabled="upload.isUploading" :on-progress="handleFileUploadProgress" :on-success="handleFileSuccess" :on-error="handleFileError" :on-change="handleFileChange" :on-remove="handleFileRemove" :auto-upload="false" drag>
         <el-icon class="el-icon--upload"><upload-filled /></el-icon>
         <div class="el-upload__text">将文件拖到此处，或<em>点击上传</em></div>
         <template #tip>
@@ -205,8 +205,8 @@
       </el-upload>
       <template #footer>
         <div class="dialog-footer">
-          <el-button type="primary" @click="submitFileForm">确 定</el-button>
-          <el-button @click="upload.open = false">取 消</el-button>
+          <el-button type="primary" :loading="upload.isUploading" :disabled="upload.isUploading" @click="submitFileForm">确 定</el-button>
+          <el-button :disabled="upload.isUploading" @click="upload.open = false">取 消</el-button>
         </div>
       </template>
     </el-dialog>
@@ -278,7 +278,7 @@ const data = reactive({
     deptId: undefined
   },
   rules: {
-    userName: [{ required: true, message: "用户名称不能为空", trigger: "blur" }, { min: 2, max: 20, message: "用户名称长度必须介于 2 和 20 之间", trigger: "blur" }],
+    userName: [{ required: true, message: "用户名称不能为空", trigger: "blur" }, { min: 2, max: 30, message: "用户名称长度必须介于 2 和 30 之间", trigger: "blur" }],
     nickName: [{ required: true, message: "用户昵称不能为空", trigger: "blur" }],
     password: [{ required: true, message: "用户密码不能为空", trigger: "blur" }, { min: 5, max: 20, message: "用户密码长度必须介于 5 和 20 之间", trigger: "blur" }, { pattern: /^[^<>"'|\\]+$/, message: "不能包含非法字符：< > \" ' \\\ |", trigger: "blur" }],
     email: [{ type: "email", message: "请输入正确的邮箱地址", trigger: ["blur", "change"] }],
@@ -303,9 +303,13 @@ watch(deptName, val => {
 function getList() {
   loading.value = true
   listUser(proxy.addDateRange(queryParams.value, dateRange.value)).then(res => {
-    loading.value = false
     userList.value = res.rows
     total.value = res.total
+  }).catch(() => {
+    userList.value = []
+    total.value = 0
+  }).finally(() => {
+    loading.value = false
   })
 }
 
@@ -415,8 +419,8 @@ function handleResetPwd(row) {
       }
     },
   }).then(({ value }) => {
-    resetUserPwd(row.userId, value).then(() => {
-      proxy.$modal.msgSuccess("修改成功，新密码是：" + value)
+    return resetUserPwd(row.userId, value).then(() => {
+      proxy.$modal.msgSuccess("密码重置成功")
     })
   }).catch(() => {})
 }
@@ -433,6 +437,9 @@ function handleImport() {
   upload.title = "用户导入"
   upload.open = true
   upload.selectedFile = null
+  upload.isUploading = false
+  upload.headers = { Authorization: "Bearer " + getToken() }
+  nextTick(() => proxy.$refs["uploadRef"]?.clearFiles())
 }
 
 /** 下载模板操作 */
@@ -448,7 +455,7 @@ const handleFileUploadProgress = (event, file, fileList) => {
 
 /** 文件选择处理 */
 const handleFileChange = (file, fileList) => {
-  upload.selectedFile = file
+  upload.selectedFile = file.status === "ready" ? file : null
 }
 
 /** 文件删除处理 */
@@ -458,20 +465,36 @@ const handleFileRemove = (file, fileList) => {
 
 /** 文件上传成功处理 */
 const handleFileSuccess = (response, file, fileList) => {
+  if (response.code !== 200) {
+    handleFileError(new Error(response.msg || "用户导入失败"))
+    return
+  }
   upload.open = false
   upload.isUploading = false
   proxy.$refs["uploadRef"].handleRemove(file)
-  proxy.$alert("<div style='overflow: auto;overflow-x: hidden;max-height: 70vh;padding: 10px 20px 0;'>" + response.msg + "</div>", "导入结果", { dangerouslyUseHTMLString: true })
+  proxy.$alert(String(response.msg || "导入成功").replace(/<br\s*\/?>/gi, "\n"), "导入结果", { dangerouslyUseHTMLString: false }).catch(() => {})
   getList()
+}
+
+/** 上传HTTP错误不经过axios拦截器，需要恢复表单并显示服务端原因。 */
+function handleFileError(error) {
+  upload.isUploading = false
+  upload.selectedFile = null
+  proxy.$refs["uploadRef"]?.clearFiles()
+  let message = error?.message || "用户导入失败，请重试"
+  try { message = JSON.parse(message).msg || message } catch { /* Plain transport errors also remain readable. */ }
+  proxy.$modal.msgError(message)
 }
 
 /** 提交上传文件 */
 function submitFileForm() {
+  if (upload.isUploading) return
   const file = upload.selectedFile
-  if (!file || file.length === 0 || !file.name.toLowerCase().endsWith('.xls') && !file.name.toLowerCase().endsWith('.xlsx')) {
+  if (!file || file.status !== "ready" || !file.name.toLowerCase().endsWith('.xls') && !file.name.toLowerCase().endsWith('.xlsx')) {
     proxy.$modal.msgError("请选择后缀为 “xls”或“xlsx”的文件。")
     return
   }
+  upload.isUploading = true
   proxy.$refs["uploadRef"].submit()
 }
 
@@ -509,7 +532,7 @@ function handleAdd() {
     open.value = true
     title.value = "添加用户"
     form.value.password = initPassword.value
-  })
+  }).catch(() => {})
 }
 
 /** 修改按钮操作 */
@@ -525,28 +548,34 @@ function handleUpdate(row) {
     open.value = true
     title.value = "修改用户"
     form.value.password = ""
-  })
+  }).catch(() => {})
 }
 
 /** 提交按钮 */
-function submitForm() {
-  proxy.$refs["userRef"].validate(valid => {
-    if (valid) {
-      if (form.value.userId != undefined) {
-        updateUser(form.value).then(() => {
+const submitting = ref(false)
+async function submitForm() {
+  if (submitting.value) return
+  submitting.value = true
+  try {
+    if (!await proxy.$refs['userRef'].validate().catch(() => false)) return
+    if (form.value.userId != undefined) {
+        await updateUser(form.value).then(() => {
           proxy.$modal.msgSuccess("修改成功")
           open.value = false
           getList()
         })
       } else {
-        addUser(form.value).then(() => {
+        await addUser(form.value).then(() => {
           proxy.$modal.msgSuccess("新增成功")
           open.value = false
           getList()
         })
       }
-    }
-  })
+  } catch {
+    // The request interceptor displays the error; keep the form for retry.
+  } finally {
+    submitting.value = false
+  }
 }
 
 onMounted(() => {

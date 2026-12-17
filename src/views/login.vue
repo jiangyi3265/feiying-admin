@@ -7,7 +7,7 @@
           v-model="loginForm.username"
           type="text"
           size="large"
-          auto-complete="off"
+          autocomplete="username"
           placeholder="账号"
         >
           <template #prefix><svg-icon icon-class="user" class="el-input__icon input-icon" /></template>
@@ -18,7 +18,7 @@
           v-model="loginForm.password"
           type="password"
           size="large"
-          auto-complete="off"
+          autocomplete="current-password"
           placeholder="密码"
           @keyup.enter="handleLogin"
         >
@@ -37,13 +37,16 @@
           <template #prefix><svg-icon icon-class="validCode" class="el-input__icon input-icon" /></template>
         </el-input>
         <div class="login-code">
-          <img :src="codeUrl" @click="getCode" class="login-code-img"/>
+          <img v-if="!codeError" :src="codeUrl" @click="getCode" class="login-code-img" alt="点击更换验证码"/>
+          <el-button v-else link type="primary" :loading="codeLoading" @click="getCode">重新获取验证码</el-button>
         </div>
       </el-form-item>
-      <el-checkbox v-model="loginForm.rememberMe" style="margin:0px 0px 25px 0px;">记住密码</el-checkbox>
+      <p v-if="codeError" role="alert" class="login-code-error">验证码加载失败，请重试</p>
+      <el-checkbox v-model="loginForm.rememberMe" style="margin:0px 0px 25px 0px;">记住账号</el-checkbox>
       <el-form-item style="width:100%;">
         <el-button
           :loading="loading"
+          :disabled="loading || codeLoading || codeError"
           size="large"
           type="primary"
           style="width:100%;"
@@ -67,7 +70,6 @@
 <script setup>
 import { getCodeImg } from "@/api/login"
 import Cookies from "js-cookie"
-import { encrypt, decrypt } from "@/utils/jsencrypt"
 import useUserStore from '@/store/modules/user'
 import defaultSettings from '@/settings'
 
@@ -79,8 +81,8 @@ const router = useRouter()
 const { proxy } = getCurrentInstance()
 
 const loginForm = ref({
-  username: "admin",
-  password: "admin123",
+  username: "",
+  password: "",
   rememberMe: false,
   code: "",
   uuid: ""
@@ -93,6 +95,8 @@ const loginRules = {
 }
 
 const codeUrl = ref("")
+const codeError = ref(false)
+const codeLoading = ref(false)
 const loading = ref(false)
 // 验证码开关
 const captchaEnabled = ref(true)
@@ -105,13 +109,14 @@ watch(route, (newRoute) => {
 }, { immediate: true })
 
 function handleLogin() {
+  if (loading.value || codeLoading.value || codeError.value) return
   proxy.$refs.loginRef.validate(valid => {
     if (valid) {
       loading.value = true
-      // 勾选了需要记住密码设置在 cookie 中设置记住用户名和密码
+      // Passwords belong in the browser password manager, never in application cookies.
+      Cookies.remove("password")
       if (loginForm.value.rememberMe) {
         Cookies.set("username", loginForm.value.username, { expires: 30 })
-        Cookies.set("password", encrypt(loginForm.value.password), { expires: 30 })
         Cookies.set("rememberMe", loginForm.value.rememberMe, { expires: 30 })
       } else {
         // 否则移除
@@ -141,23 +146,33 @@ function handleLogin() {
 }
 
 function getCode() {
+  if (codeLoading.value) return
+  codeLoading.value = true
+  codeError.value = false
   getCodeImg().then(res => {
     captchaEnabled.value = res.captchaEnabled === undefined ? true : res.captchaEnabled
     if (captchaEnabled.value) {
       codeUrl.value = "data:image/gif;base64," + res.img
       loginForm.value.uuid = res.uuid
     }
+  }).catch(() => {
+    codeError.value = true
+    codeUrl.value = ""
+    loginForm.value.uuid = ""
+  }).finally(() => {
+    codeLoading.value = false
   })
 }
 
 function getCookie() {
   const username = Cookies.get("username")
-  const password = Cookies.get("password")
+  Cookies.remove("password")
   const rememberMe = Cookies.get("rememberMe")
   loginForm.value = {
+    ...loginForm.value,
     username: username === undefined ? loginForm.value.username : username,
-    password: password === undefined ? loginForm.value.password : decrypt(password),
-    rememberMe: rememberMe === undefined ? false : Boolean(rememberMe)
+    password: "",
+    rememberMe: rememberMe === "true"
   }
 }
 
@@ -166,6 +181,7 @@ getCookie()
 </script>
 
 <style lang='scss' scoped>
+.login-code-error { color: var(--el-color-danger); font-size: 14px; margin: 0 0 16px; }
 .login {
   display: flex;
   justify-content: center;

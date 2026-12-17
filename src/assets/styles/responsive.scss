@@ -1,0 +1,373 @@
+// Shared admin layouts. Keep wide data inside its table's own scroll container.
+.el-table .el-table__header-wrapper th,
+.el-table .el-table__fixed-header-wrapper th {
+  background-color: var(--el-fill-color-light) !important;
+  color: var(--el-text-color-regular);
+}
+
+.el-dialog { max-width: calc(100vw - 32px); }
+.el-message-box { max-width: calc(100vw - 32px); }
+
+@media (max-width: 991px) {
+  #app .mobile {
+    --admin-header-height: 56px;
+    --admin-tabs-height: 48px;
+
+    .main-container { min-width: 0; }
+    .main-container:has(.fixed-header) { height: 100dvh; }
+    .navbar { height: var(--admin-header-height); color: var(--navbar-text); }
+    .navbar .breadcrumb-container { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; }
+    .navbar .el-breadcrumb { display: flex; align-items: center; }
+    .navbar .el-breadcrumb__item { flex-shrink: 0; }
+    .navbar .el-breadcrumb__item:last-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+    .navbar .el-breadcrumb__item:not(:last-child) { display: none; }
+    .navbar .right-menu { flex-shrink: 0; margin-left: 8px; }
+    .navbar .avatar-wrapper { margin: 0; right: 0; min-height: 44px; padding: 0 12px; display: flex; align-items: center; }
+    .navbar .avatar-wrapper .user-nickname { position: static; max-width: 5em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .navbar .avatar-wrapper .user-avatar { margin-right: 6px; }
+    .navbar .avatar-container { display: flex; align-items: center; }
+
+    .tags-view-container { height: var(--admin-tabs-height); }
+    .tags-view-container .scroll-container,
+    .tags-view-container .el-scrollbar__wrap { height: var(--admin-tabs-height); }
+    .tags-view-container .tags-view-item { height: 44px; line-height: 42px; margin-top: 2px; padding: 0 10px; }
+    .tags-view-container .tags-view-item .icon-close { width: 28px; height: 40px; line-height: 40px; }
+
+    .app-main { min-height: calc(100dvh - var(--admin-header-height)); }
+    .fixed-header + .app-main {
+      margin-top: var(--admin-header-height);
+      height: calc(100dvh - var(--admin-header-height));
+      min-height: 0;
+      padding-bottom: max(24px, env(safe-area-inset-bottom));
+      overscroll-behavior-y: contain;
+    }
+    .hasTagsView .app-main { min-height: calc(100dvh - var(--admin-header-height) - var(--admin-tabs-height)); }
+    .hasTagsView .fixed-header + .app-main {
+      margin-top: calc(var(--admin-header-height) + var(--admin-tabs-height));
+      height: calc(100dvh - var(--admin-header-height) - var(--admin-tabs-height));
+      min-height: 0;
+    }
+    .sidebar-container { max-width: calc(100vw - 56px); height: 100dvh; }
+    .sidebar-container .el-scrollbar__wrap { overscroll-behavior: contain; padding-bottom: env(safe-area-inset-bottom); }
+  }
+
+  .el-dropdown-menu__item { min-height: 44px; }
+}
+
+@media (max-width: 767px) {
+  #app .app-container {
+    padding: 16px max(12px, env(safe-area-inset-right)) 24px max(12px, env(safe-area-inset-left));
+    min-width: 0;
+  }
+
+  // Filters and edit fields share full-width, top-aligned labels on phones.
+  :is(.app-container, .el-dialog) .el-form {
+    min-width: 0;
+    .el-form-item { display: flex; flex-direction: column; align-items: stretch; width: 100% !important; margin: 0 0 18px; }
+    .el-form-item__label { width: auto !important; height: auto; line-height: 22px; padding: 0 0 6px; justify-content: flex-start; text-align: left; }
+    .el-form-item__content { min-width: 0; margin-left: 0 !important; gap: 8px; }
+    .el-form-item__content > :is(.el-input, .el-select, .el-input-number, .el-date-editor, .el-cascader, .el-autocomplete, .el-textarea) { width: 100% !important; min-width: 0; }
+    .el-form-item__content > .el-button + .el-button { margin-left: 0; }
+    .el-form-item__error { position: static; width: 100%; line-height: 1.5; }
+    .el-row > .el-col { max-width: 100%; flex-basis: 100%; }
+    .el-radio-group, .el-checkbox-group { display: flex; flex-wrap: wrap; gap: 4px 16px; }
+    .el-radio, .el-checkbox { margin-right: 0; min-height: 44px; height: auto; white-space: normal; }
+    .el-radio__label, .el-checkbox__label { white-space: normal; line-height: 1.5; }
+  }
+
+  :is(.app-container, .el-dialog, .el-message-box, .login, .register) {
+    .el-button { min-height: 44px; }
+    .el-button.is-circle { min-width: 44px; padding: 12px; }
+    .el-input__wrapper, .el-select__wrapper { min-height: 44px; }
+    .el-input__inner, .el-textarea__inner, .el-select__input, .el-range-input { font-size: 16px; }
+    .el-input-number { height: 44px; line-height: 42px; }
+    .el-switch { height: 44px; }
+  }
+
+  // Action rows wrap as a group; float positioning used on desktop is removed.
+  .app-container .el-row.mb8 {
+    row-gap: 8px;
+    align-items: center;
+    margin-bottom: 16px;
+    > .el-col { width: auto; flex: 0 0 auto; }
+    .top-right-btn { position: static; float: none; margin-left: auto; }
+    .top-right-btn > .el-row { flex-wrap: nowrap; }
+  }
+
+  .app-container .el-table,
+  .el-dialog .el-table {
+    width: 100%;
+    max-width: 100%;
+    .el-scrollbar__wrap { overscroll-behavior-x: contain; }
+    .el-scrollbar__bar.is-horizontal { height: 8px; }
+    .el-table__cell { padding-top: 8px; padding-bottom: 8px; }
+    .el-checkbox { min-width: 44px; min-height: 44px; justify-content: center; }
+  }
+
+  .pagination-container .el-pagination {
+    width: 100%;
+    flex-wrap: wrap;
+    gap: 8px 0;
+    white-space: normal;
+    > * { margin: 0 !important; }
+    > .el-pagination__total { flex: 1 1 calc(100% - 140px); min-height: 44px; }
+    > .el-pagination__sizes { display: flex !important; width: 140px; }
+    > .el-pagination__jump { display: flex !important; justify-content: center; flex: 1 1 calc(100% - 88px); min-width: 0; }
+    > :is(.btn-prev, .btn-next) { width: 44px; height: 44px; }
+    .el-input__inner { font-size: 16px; }
+    .el-input__wrapper, .el-select__wrapper { min-height: 44px; }
+  }
+
+  // A bounded scrollable body keeps long forms and their submit buttons reachable.
+  .el-overlay-dialog { padding: 0 8px; }
+  .el-dialog:not(.is-fullscreen) {
+    width: 100% !important;
+    max-width: 100%;
+    margin: 8px auto !important;
+    max-height: calc(100dvh - 16px);
+    display: flex;
+    flex-direction: column;
+    padding: 16px;
+  }
+  .el-dialog .el-dialog__header { flex-shrink: 0; padding-right: 32px; padding-bottom: 16px; }
+  .el-dialog .el-dialog__title { font-size: 18px; line-height: 1.5; overflow-wrap: anywhere; }
+  .el-dialog .el-dialog__headerbtn { width: 48px; height: 48px; }
+  .el-dialog .el-dialog__body { overflow: auto; min-height: 0; overscroll-behavior: contain; padding: 0 2px; }
+  .el-dialog.scrollbar .el-dialog__body { max-height: none; padding: 0 2px; }
+  .el-dialog .el-dialog__footer { flex-shrink: 0; padding-top: 16px; padding-bottom: env(safe-area-inset-bottom); }
+  .el-dialog__footer, .el-dialog .dialog-footer { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
+  .el-dialog__footer .dialog-footer { width: 100%; }
+  .el-dialog__footer .el-button { flex: 1; margin: 0; }
+  .el-dialog__body > .el-row > .el-col { flex-basis: 100%; max-width: 100%; }
+  .el-dialog .el-descriptions__body { overflow-x: auto; }
+  // 只有多列的描述表（每行超过"标签+内容"两格）才需要最小宽度、横向滚动；
+  // 单列的直接换行，否则订单收货地址这类长内容会被截在屏幕外
+  .el-dialog .el-descriptions__table:has(tr > :nth-child(3)) { min-width: 500px; }
+  .el-dialog .el-descriptions__content { overflow-wrap: anywhere; }
+  .el-dialog .el-descriptions__label { white-space: nowrap; }
+  .el-dialog .el-transfer { display: flex; flex-direction: column; gap: 12px; }
+  .el-dialog .el-transfer-panel { width: 100%; }
+  .el-dialog .el-transfer__buttons { display: flex; justify-content: center; gap: 12px; }
+  .el-drawer { max-width: 100vw; }
+  .el-message { max-width: calc(100vw - 24px); min-width: 0; }
+  .el-message-box .el-message-box__btns { display: flex; flex-wrap: wrap; gap: 8px; }
+  .el-message-box .el-message-box__btns .el-button { margin: 0; flex: 1; }
+
+  // Range pickers are teleported to body and need their own narrow-screen layout.
+  .el-picker__popper { max-width: calc(100vw - 16px); }
+  .el-picker-panel, .el-date-range-picker { max-width: calc(100vw - 18px); }
+  .el-date-range-picker .el-picker-panel__body { min-width: 0; }
+  .el-date-range-picker .el-date-range-picker__content { display: block; float: none; width: 100%; padding: 12px; }
+  .el-date-range-picker .el-picker-panel__body-wrapper { max-height: 65dvh; overflow: auto; }
+  .el-date-range-picker.has-sidebar { width: calc(100vw - 18px); }
+  .el-date-range-picker .el-picker-panel__sidebar { position: static; width: 100%; display: flex; flex-wrap: wrap; }
+  .el-date-range-picker .el-picker-panel__sidebar + .el-picker-panel__body { margin-left: 0; }
+  .el-date-range-picker__time-header { display: flex; flex-wrap: wrap; gap: 8px; }
+  .el-select__popper { max-width: calc(100vw - 24px); }
+
+  .app-container .splitpanes { height: auto; gap: 16px; }
+  .app-container .splitpanes__pane { height: auto !important; min-width: 0; overflow: visible; }
+  .app-container .splitpanes__splitter { display: none; }
+  .app-container .head-container .el-tree { max-height: 220px; overflow: auto; }
+  .app-container > .el-row > .el-col { margin-bottom: 16px; }
+  .app-container .list-group-item { display: flex; flex-wrap: wrap; gap: 8px; overflow-wrap: anywhere; }
+  .app-container .list-group-item .pull-right { float: none; margin-left: auto; }
+  .app-container .footprint-editor { padding: 12px; }
+  .footprint-editor > header { flex-wrap: wrap; }
+  .el-upload__tip { overflow-wrap: anywhere; line-height: 1.6; }
+  .ql-toolbar { white-space: normal; }
+  .ql-snow .ql-tooltip { left: 0 !important; max-width: 100%; white-space: normal; }
+
+  #app :is(.login, .register) {
+    height: auto;
+    min-height: 100dvh;
+    padding: 24px 16px;
+    background-position: center;
+    .title { color: var(--el-text-color-primary); line-height: 1.5; }
+  }
+  #app :is(.login-form, .register-form) { width: 100%; max-width: 400px; padding: 24px 20px 8px; background: var(--el-bg-color-overlay); }
+  #app :is(.login-code-img, .register-code-img) { max-width: 100%; object-fit: contain; padding-left: 6px; }
+}
+
+// ------------------------------------------------------------------
+// 手机上的业务列表（配合 v-mobile-cards 指令，它给表格打上 data-fy-mcards）
+//
+// 表格在手机上只露两三列，操作按钮永远在横向滚动区外。这里把每一行
+// 排成一条记录：首行是缩略图、标题和状态，中间是"标签：值"，底部是
+// 操作按钮。列的取舍由页面在 el-table-column 上用 class-name 声明，
+// 见 src/directive/common/mobileCards.js。桌面端不受影响。
+// ------------------------------------------------------------------
+@media (max-width: 767px) {
+  // 多标签页是桌面的切换方式，手机上占掉 48px 却很难点中，靠侧边菜单导航即可
+  #app .mobile { --admin-tabs-height: 0px; }
+  #app .mobile .tags-view-container { display: none; }
+
+  // 桌面才需要的列、按钮（ID、排序号、依赖勾选的批量按钮）
+  .m-hide { display: none !important; }
+
+  // 不限定 .app-container：活动弹窗里的行程/保障编辑表格同样按卡片排
+  .el-table[data-fy-mcards] {
+    --el-table-border-color: transparent;
+    --el-table-row-hover-bg-color: transparent;
+    --el-table-tr-bg-color: transparent;
+    --el-table-bg-color: transparent;
+    --el-table-header-bg-color: transparent;
+    background: transparent;
+
+    &::before,
+    &::after,
+    .el-table__inner-wrapper::before,
+    .el-table__inner-wrapper::after { display: none; }
+
+    .el-table__header-wrapper { display: none; }
+    .el-scrollbar__view { display: block !important; }
+    .el-scrollbar__bar { display: none; }
+    .el-table__body { display: block; width: 100% !important; table-layout: auto; }
+    .el-table__body colgroup { display: none; }
+    .el-table__body tbody { display: block; }
+    .el-table__empty-block { width: 100% !important; min-height: 120px; }
+
+    .el-table__body tr.el-table__row {
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr) auto;
+      align-items: center;
+      column-gap: 12px;
+      row-gap: 6px;
+      margin-bottom: 10px;
+      padding: 14px;
+      border: 1px solid var(--el-border-color-lighter);
+      border-radius: 8px;
+      background: var(--el-bg-color);
+    }
+
+    // 所有单元格规则都挂在同一条选择器下：各类单元格（标题、状态、操作）用 &.xxx 追加，
+    // 才能压过通用规则；分开写会因优先级更低而失效，标题和状态叠在一起
+    .el-table__body tr.el-table__row > td.el-table__cell {
+      grid-column: 1 / -1;
+      display: flex;
+      align-items: baseline;
+      gap: 12px;
+      min-width: 0;
+      padding: 0;
+      border: 0;
+      background: none !important;
+      // 右侧固定列在桌面用 sticky 定位，放进卡片后要复位
+      position: static !important;
+      left: auto !important;
+      right: auto !important;
+      text-align: left;
+      font-size: 14px;
+      color: var(--el-text-color-regular);
+
+      &::before {
+        content: attr(data-label);
+        flex: 0 0 5em;
+        color: var(--el-text-color-secondary);
+        font-size: 13px;
+        line-height: 1.5;
+      }
+
+      > .cell {
+        flex: 1;
+        min-width: 0;
+        padding: 0;
+        line-height: 1.5;
+        text-align: left;
+        // show-overflow-tooltip 的单元格在桌面是单行省略，手机上要完整换行显示
+        white-space: normal;
+        overflow: visible;
+        text-overflow: clip;
+        overflow-wrap: anywhere;
+      }
+
+      // 单元格里是输入框时（行程、保障这类编辑表格），标签与输入框垂直居中
+      &:has(.el-input, .el-input-number, .el-select) { align-items: center; }
+
+      &[data-m-role='select'],
+      &[data-m-empty] { display: none !important; }
+
+      &.m-thumb,
+      &.m-title,
+      &.m-status {
+        grid-row: 1;
+        align-self: center;
+        &::before { content: none; }
+      }
+
+      &.m-thumb {
+        grid-column: 1;
+        > .cell { flex: none; }
+      }
+
+      &.m-title {
+        grid-column: 2;
+        font-size: 16px;
+        font-weight: 600;
+        line-height: 1.4;
+        color: var(--el-text-color-primary);
+      }
+
+      &.m-status {
+        grid-column: 3;
+        > .cell { flex: none; }
+      }
+
+      &[data-m-role='actions'] {
+        order: 99;
+        margin-top: 6px;
+        padding-top: 12px;
+        border-top: 1px solid var(--el-border-color-lighter);
+        &::before { content: none; }
+
+        > .cell {
+          display: flex;
+          flex-wrap: wrap;
+          gap: 8px;
+        }
+
+        // 桌面上是一排文字链接；手机上改成大按钮，拇指能点中。
+        // 基准 88px：窄屏每行最多三个，活动卡片的五个操作排成 3+2 两行
+        .el-button {
+          flex: 1 1 88px;
+          min-width: 0;
+          min-height: 44px;
+          margin: 0;
+          padding: 0 12px;
+          border: 1px solid var(--el-border-color);
+          border-radius: 6px;
+          justify-content: center;
+          font-size: 14px;
+        }
+      }
+    }
+
+    // 没有缩略图时，标题从最左边开始（:has 的参数计入优先级，能压过上面的 &.m-title）
+    .el-table__body tr.el-table__row:not(:has(> td.m-thumb)) > td.el-table__cell.m-title { grid-column: 1 / 3; }
+  }
+
+  // 订单详情里"确认发货"是主操作，别比底部的"关闭"还小
+  .shipping-form > .el-button { width: 100%; }
+
+  // 电话号码点了直接拨打；下划线表明它可以点
+  .fy-tel {
+    color: var(--el-color-primary);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  // 筛选收起时，工具栏的"筛选"按钮带文字，一眼能找到
+  .top-right-btn .fy-filter-toggle {
+    min-height: 44px;
+    padding: 0 14px;
+    border-radius: 22px;
+  }
+  .top-right-btn .fy-filter-toggle.is-active {
+    color: var(--el-color-primary);
+    border-color: var(--el-color-primary-light-5);
+    background: var(--el-color-primary-light-9);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #app .sidebar-container, #app .main-container, #app .fixed-header { transition: none; }
+}

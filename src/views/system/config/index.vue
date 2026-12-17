@@ -156,7 +156,7 @@
          </el-form>
          <template #footer>
             <div class="dialog-footer">
-               <el-button type="primary" @click="submitForm">确 定</el-button>
+               <el-button type="primary" :loading="submitting" :disabled="submitting" @click="submitForm">确 定</el-button>
                <el-button @click="cancel">取 消</el-button>
             </div>
          </template>
@@ -205,6 +205,10 @@ function getList() {
   listConfig(proxy.addDateRange(queryParams.value, dateRange.value)).then(response => {
     configList.value = response.rows
     total.value = response.total
+  }).catch(() => {
+    configList.value = []
+    total.value = 0
+  }).finally(() => {
     loading.value = false
   })
 }
@@ -263,28 +267,34 @@ function handleUpdate(row) {
     form.value = response.data
     open.value = true
     title.value = "修改参数"
-  })
+  }).catch(() => {})
 }
 
 /** 提交按钮 */
-function submitForm() {
-  proxy.$refs["configRef"].validate(valid => {
-    if (valid) {
-      if (form.value.configId != undefined) {
-        updateConfig(form.value).then(response => {
+const submitting = ref(false)
+async function submitForm() {
+  if (submitting.value) return
+  submitting.value = true
+  try {
+    if (!await proxy.$refs['configRef'].validate().catch(() => false)) return
+    if (form.value.configId != undefined) {
+        await updateConfig(form.value).then(response => {
           proxy.$modal.msgSuccess("修改成功")
           open.value = false
           getList()
         })
       } else {
-        addConfig(form.value).then(response => {
+        await addConfig(form.value).then(response => {
           proxy.$modal.msgSuccess("新增成功")
           open.value = false
           getList()
         })
       }
-    }
-  })
+  } catch {
+    // The request interceptor displays the error; keep the form for retry.
+  } finally {
+    submitting.value = false
+  }
 }
 
 /** 删除按钮操作 */

@@ -1,7 +1,7 @@
 <template>
   <div class="user-info-head" @click="editCropper()">
     <img :src="options.img" title="点击上传头像" class="img-circle img-lg" />
-    <el-dialog :title="title" v-model="open" width="800px" append-to-body @opened="modalOpened" @close="closeDialog">
+    <el-dialog :title="title" v-model="open" width="800px" append-to-body @opened="modalOpened" @close="closeDialog" :show-close="!submitting" :close-on-click-modal="!submitting" :close-on-press-escape="!submitting">
       <el-row>
         <el-col :xs="24" :md="12" :style="{ height: '350px' }">
           <vue-cropper
@@ -51,7 +51,7 @@
           <el-button icon="RefreshRight" @click="rotateRight()"></el-button>
         </el-col>
         <el-col :lg="{ span: 2, offset: 6 }" :md="2">
-          <el-button type="primary" @click="uploadImg()">提 交</el-button>
+          <el-button type="primary" :loading="submitting" :disabled="submitting" @click="uploadImg()">提 交</el-button>
         </el-col>
       </el-row>
     </el-dialog>
@@ -69,6 +69,7 @@ const { proxy } = getCurrentInstance()
 
 const open = ref(false)
 const visible = ref(false)
+const submitting = ref(false)
 const title = ref("修改头像")
 
 //图片裁剪数据
@@ -128,15 +129,28 @@ function beforeUpload(file) {
 
 /** 上传图片 */
 function uploadImg() {
+  if (submitting.value) return
+  submitting.value = true
   proxy.$refs.cropper.getCropBlob(data => {
+    if (!data) {
+      submitting.value = false
+      proxy.$modal.msgError("请先选择并裁剪图片")
+      return
+    }
     let formData = new FormData()
-    formData.append("avatarfile", data, options.filename)
+    // Cropper always exports PNG, even when the selected source is a JPEG.
+    // The filename must describe the encoded upload for server image validation.
+    formData.append("avatarfile", data, "avatar.png")
     uploadAvatar(formData).then(response => {
       open.value = false
       options.img = import.meta.env.VITE_APP_BASE_API + response.imgUrl
       userStore.avatar = options.img
       proxy.$modal.msgSuccess("修改成功")
       visible.value = false
+    }).catch(() => {
+      // The request interceptor displays the failure; preserve the crop for retry.
+    }).finally(() => {
+      submitting.value = false
     })
   })
 }

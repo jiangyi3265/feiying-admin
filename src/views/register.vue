@@ -49,12 +49,15 @@
           <template #prefix><svg-icon icon-class="validCode" class="el-input__icon input-icon" /></template>
         </el-input>
         <div class="register-code">
-          <img :src="codeUrl" @click="getCode" class="register-code-img"/>
+          <img v-if="!codeError" :src="codeUrl" @click="getCode" class="register-code-img" alt="点击更换验证码"/>
+          <el-button v-else link type="primary" :loading="codeLoading" @click="getCode">重新获取验证码</el-button>
         </div>
       </el-form-item>
+      <p v-if="codeError" role="alert" class="register-code-error">验证码加载失败，请重试</p>
       <el-form-item style="width:100%;">
         <el-button
           :loading="loading"
+          :disabled="loading || codeLoading || codeError"
           size="large" 
           type="primary"
           style="width:100%;"
@@ -119,24 +122,26 @@ const registerRules = {
 }
 
 const codeUrl = ref("")
+const codeError = ref(false)
+const codeLoading = ref(false)
 const loading = ref(false)
 const captchaEnabled = ref(true)
 
 function handleRegister() {
+  if (loading.value || codeLoading.value || codeError.value) return
   proxy.$refs.registerRef.validate(valid => {
     if (valid) {
       loading.value = true
       register(registerForm.value).then(res => {
         const username = registerForm.value.username
-        ElMessageBox.alert("<font color='red'>恭喜你，您的账号 " + username + " 注册成功！</font>", "系统提示", {
-          dangerouslyUseHTMLString: true,
+        ElMessageBox.alert("恭喜你，您的账号 " + username + " 注册成功！", "系统提示", {
           type: "success",
         }).then(() => {
           router.push("/login")
         }).catch(() => {})
       }).catch(() => {
         loading.value = false
-        if (captchaEnabled) {
+        if (captchaEnabled.value) {
           getCode()
         }
       })
@@ -145,12 +150,23 @@ function handleRegister() {
 }
 
 function getCode() {
+  if (codeLoading.value) return
+  codeLoading.value = true
+  codeError.value = false
+  registerForm.value.code = ""
+  registerForm.value.uuid = ""
   getCodeImg().then(res => {
     captchaEnabled.value = res.captchaEnabled === undefined ? true : res.captchaEnabled
     if (captchaEnabled.value) {
       codeUrl.value = "data:image/gif;base64," + res.img
       registerForm.value.uuid = res.uuid
     }
+  }).catch(() => {
+    codeError.value = true
+    codeUrl.value = ""
+    registerForm.value.uuid = ""
+  }).finally(() => {
+    codeLoading.value = false
   })
 }
 
@@ -158,6 +174,7 @@ getCode()
 </script>
 
 <style lang='scss' scoped>
+.register-code-error { color: var(--el-color-danger); font-size: 14px; margin: 0 0 16px; }
 .register {
   display: flex;
   justify-content: center;

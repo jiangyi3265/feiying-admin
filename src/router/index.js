@@ -133,6 +133,7 @@ export const dynamicRoutes = [
   },
   {
     path: '/monitor/job-log',
+    enabled: import.meta.env.VITE_ENABLE_QUARTZ === 'true',
     component: Layout,
     hidden: true,
     permissions: ['monitor:job:list'],
@@ -147,6 +148,7 @@ export const dynamicRoutes = [
   },
   {
     path: '/tool/gen-edit',
+    enabled: import.meta.env.VITE_ENABLE_GENERATOR === 'true',
     component: Layout,
     hidden: true,
     permissions: ['tool:gen:edit'],

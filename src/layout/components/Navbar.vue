@@ -1,9 +1,9 @@
 <template>
-  <div class="navbar" :class="'nav' + settingsStore.navType">
+  <div class="navbar" :class="'nav' + navType">
     <hamburger id="hamburger-container" :is-active="appStore.sidebar.opened" class="hamburger-container" @toggleClick="toggleSideBar" />
-    <breadcrumb v-if="settingsStore.navType == 1" id="breadcrumb-container" class="breadcrumb-container" />
-    <top-nav v-if="settingsStore.navType == 2" id="topmenu-container" class="topmenu-container" />
-    <template v-if="settingsStore.navType == 3">
+    <breadcrumb v-if="navType == 1" id="breadcrumb-container" class="breadcrumb-container" />
+    <top-nav v-if="navType == 2" id="topmenu-container" class="topmenu-container" />
+    <template v-if="navType == 3">
       <logo v-show="settingsStore.sidebarLogo" :collapse="false"></logo>
       <top-bar id="topbar-container" class="topbar-container" />
     </template>
@@ -24,16 +24,18 @@
         </el-tooltip>
       </template>
 
-      <el-dropdown @command="handleCommand" class="avatar-container right-menu-item hover-effect" trigger="hover">
-        <div class="avatar-wrapper">
-          <img :src="userStore.avatar" class="user-avatar" />
+      <el-dropdown @command="handleCommand" class="avatar-container right-menu-item hover-effect" trigger="click">
+        <button type="button" class="avatar-wrapper" aria-label="账号菜单">
+          <img :src="userStore.avatar" class="user-avatar" alt="" />
           <span class="user-nickname"> {{ userStore.nickName }} </span>
-        </div>
+        </button>
         <template #dropdown>
           <el-dropdown-menu>
             <router-link to="/user/profile">
               <el-dropdown-item>个人中心</el-dropdown-item>
             </router-link>
+            <el-dropdown-item v-if="appStore.device === 'mobile'" command="theme">{{ settingsStore.isDark ? '切换浅色模式' : '切换深色模式' }}</el-dropdown-item>
+            <el-dropdown-item v-if="appStore.device === 'mobile' && settingsStore.showSettings" command="setLayout">布局设置</el-dropdown-item>
             <el-dropdown-item divided command="logout">
               <span>退出登录</span>
             </el-dropdown-item>
@@ -58,13 +60,18 @@ import useSettingsStore from '@/store/modules/settings'
 const appStore = useAppStore()
 const userStore = useUserStore()
 const settingsStore = useSettingsStore()
+const navType = computed(() => appStore.device === 'mobile' ? 1 : settingsStore.navType)
 
 function toggleSideBar() {
+  if (appStore.device === 'mobile') appStore.toggleSideBarHide(false)
   appStore.toggleSideBar()
 }
 
 function handleCommand(command) {
   switch (command) {
+    case 'theme':
+      toggleTheme()
+      break
     case "setLayout":
       setLayout()
       break
@@ -99,7 +106,7 @@ async function toggleTheme(event) {
   const wasDark = settingsStore.isDark
 
   const isReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches
-  const isSupported = document.startViewTransition && !isReducedMotion
+  const isSupported = document.startViewTransition && !isReducedMotion && appStore.device !== 'mobile'
 
   if (!isSupported) {
     settingsStore.toggleTheme()
@@ -238,6 +245,11 @@ async function toggleTheme(event) {
       padding-right: 0px;
 
       .avatar-wrapper {
+        border: 0;
+        padding: 0;
+        background: transparent;
+        color: var(--navbar-text);
+        cursor: pointer;
         margin-top: 10px;
         right: 8px;
         position: relative;

@@ -1,0 +1,22 @@
+<template>
+  <div class="app-container">
+    <el-form inline><el-form-item label="订单状态"><el-select v-model="query.status" clearable placeholder="全部状态" style="width:180px"><el-option v-for="(label,key) in shopStatuses" :key="key" :label="label" :value="key" /></el-select></el-form-item><el-form-item><el-button type="primary" :loading="loading" @click="search">搜索</el-button><el-button @click="reset">重置</el-button></el-form-item></el-form>
+    <el-table v-mobile-cards v-loading="loading" :data="rows"><el-table-column prop="orderNo" label="订单号" width="220" show-overflow-tooltip /><el-table-column class-name="m-title" prop="title" label="商品" min-width="180" show-overflow-tooltip /><el-table-column prop="memberId" label="会员ID" width="90"/><el-table-column prop="quantity" label="数量" width="70"/><el-table-column label="金额" width="110"><template #default="{row}">¥{{ (row.totalCents/100).toFixed(2) }}</template></el-table-column><el-table-column class-name="m-status" label="状态" width="120"><template #default="{row}">{{ shopStatuses[row.status] }}</template></el-table-column><el-table-column label="操作" width="100"><template #default="{row}"><el-button link type="primary" @click="detail(row.orderId)">详情</el-button></template></el-table-column></el-table>
+    <pagination v-show="total>0" :total="total" v-model:page="query.pageNum" v-model:limit="query.pageSize" @pagination="load" />
+    <el-dialog v-model="open" title="商城订单" width="min(760px, 95vw)" destroy-on-close><template v-if="order">
+      <el-descriptions :column="1" border><el-descriptions-item label="订单号">{{ order.orderNo }}</el-descriptions-item><el-descriptions-item label="状态">{{ shopStatuses[order.status] }}</el-descriptions-item><el-descriptions-item label="商品">{{ order.title }} × {{ order.quantity }}</el-descriptions-item><el-descriptions-item label="实付依据">{{ order.transactionId || '尚无渠道支付成功记录，不可发货' }}</el-descriptions-item><el-descriptions-item label="收货人">{{ order.recipient }} {{ order.phone }}</el-descriptions-item><el-descriptions-item label="地址">{{ order.address }}</el-descriptions-item><el-descriptions-item v-if="order.trackingNo" label="物流">{{ order.carrier }} {{ order.trackingNo }}</el-descriptions-item><el-descriptions-item v-if="order.refund" label="退款申请">{{ order.refund.reason }}（{{ order.refund.status }}）</el-descriptions-item></el-descriptions>
+      <el-table :data="order.items || []" border style="margin-top:20px"><el-table-column prop="title" label="商品清单" min-width="180"/><el-table-column prop="quantity" label="数量" width="80"/><el-table-column label="单价" width="100"><template #default="{row}">¥{{(row.unitCents/100).toFixed(2)}}</template></el-table-column><el-table-column label="小计" width="110"><template #default="{row}">¥{{(row.totalCents/100).toFixed(2)}}</template></el-table-column></el-table><el-form v-if="order.status==='PAID'" label-width="100px" class="shipping-form" v-hasPermi="['feiying:shopOrder:edit']"><el-form-item label="物流公司"><el-input v-model="shipment.carrier" maxlength="80" /></el-form-item><el-form-item label="物流单号"><el-input v-model="shipment.trackingNo" maxlength="80" /></el-form-item><el-button type="primary" :loading="saving" :disabled="!shipment.carrier.trim()||!shipment.trackingNo.trim()" @click="ship">确认发货</el-button></el-form>
+    </template><template #footer><el-button @click="open=false">关闭</el-button></template></el-dialog>
+  </div>
+</template>
+<script setup name="ShopOrder">
+import {listShopOrders,getShopOrder,shipShopOrder,shopStatuses} from '@/api/feiying/shop'
+const rows=ref([]),total=ref(0),loading=ref(false),saving=ref(false),open=ref(false),order=ref(null)
+const query=reactive({pageNum:1,pageSize:20,status:''}),shipment=reactive({carrier:'',trackingNo:''})
+async function load(){loading.value=true;try{const r=await listShopOrders(query);rows.value=r.data.rows;total.value=r.data.total}catch{rows.value=[];total.value=0}finally{loading.value=false}}
+function search(){query.pageNum=1;load()} function reset(){query.status='';search()}
+async function detail(id){try{order.value=(await getShopOrder(id)).data;shipment.carrier='';shipment.trackingNo='';open.value=true}catch{}}
+async function ship(){if(saving.value)return;saving.value=true;try{order.value=(await shipShopOrder(order.value.orderId,shipment)).data;await load()}catch{}finally{saving.value=false}}
+load()
+</script>
+<style scoped lang="scss">.shipping-form{margin-top:24px;}</style>

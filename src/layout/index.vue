@@ -1,11 +1,11 @@
 <template>
   <div :class="classObj" class="app-wrapper" :style="{ '--current-color': theme }">
     <div v-if="device === 'mobile' && sidebar.opened" class="drawer-bg" @click="handleClickOutside"/>
-    <sidebar v-if="!sidebar.hide" class="sidebar-container" />
-    <div :class="{ hasTagsView: needTagsView, sidebarHide: sidebar.hide }" class="main-container">
+    <sidebar v-if="device === 'mobile' || !sidebar.hide" id="app-sidebar" class="sidebar-container" :inert="device === 'mobile' && !sidebar.opened" />
+    <div :class="{ hasTagsView: needTagsView, sidebarHide: device !== 'mobile' && sidebar.hide }" class="main-container" :inert="device === 'mobile' && sidebar.opened">
       <div :class="{ 'fixed-header': fixedHeader }">
         <navbar @setLayout="setLayout" />
-        <tags-view v-if="needTagsView" />
+        <tags-view v-if="settingsStore.tagsView" v-show="needTagsView" />
       </div>
       <app-main />
       <settings ref="settingRef" />
@@ -14,17 +14,26 @@
 </template>
 
 <script setup>
-import { useWindowSize } from '@vueuse/core'
+import { useWindowSize, useScrollLock, onKeyStroke } from '@vueuse/core'
 import Sidebar from './components/Sidebar/index.vue'
 import { AppMain, Navbar, Settings, TagsView } from './components'
 import useAppStore from '@/store/modules/app'
 import useSettingsStore from '@/store/modules/settings'
+import useTagsViewStore from '@/store/modules/tagsView'
+import { startActivitySession } from '@/utils/activitySession'
+import { getToken } from '@/utils/auth'
+import { keepSessionAlive } from '@/api/login'
+
+let stopActivitySession
+onMounted(() => { stopActivitySession = startActivitySession({ getToken, keepAlive: keepSessionAlive }) })
+onBeforeUnmount(() => { stopActivitySession?.() })
 
 const settingsStore = useSettingsStore()
 const theme = computed(() => settingsStore.theme)
 const sidebar = computed(() => useAppStore().sidebar)
 const device = computed(() => useAppStore().device)
-const needTagsView = computed(() => settingsStore.tagsView)
+const tagsViewStore = useTagsViewStore()
+const needTagsView = computed(() => settingsStore.tagsView && tagsViewStore.visitedViews.length > 0)
 const fixedHeader = computed(() => settingsStore.fixedHeader)
 
 const classObj = computed(() => ({
@@ -34,8 +43,10 @@ const classObj = computed(() => ({
   mobile: device.value === 'mobile'
 }))
 
-const { width, height } = useWindowSize()
-const WIDTH = 992 // refer to Bootstrap's responsive design
+const { width } = useWindowSize()
+const WIDTH = 992
+const route = useRoute()
+const bodyLocked = useScrollLock(document.body)
 
 watch(() => device.value, () => {
   if (device.value === 'mobile' && sidebar.value.opened) {
@@ -43,17 +54,28 @@ watch(() => device.value, () => {
   }
 })
 
-watchEffect(() => {
-  if (width.value - 1 < WIDTH) {
+watch(width, (value) => {
+  if (value < WIDTH) {
+    const enteringMobile = device.value !== 'mobile'
     useAppStore().toggleDevice('mobile')
-    useAppStore().closeSideBar({ withoutAnimation: true })
+    if (enteringMobile) useAppStore().closeSideBar({ withoutAnimation: true })
   } else {
     useAppStore().toggleDevice('desktop')
   }
+}, { immediate: true })
+
+watch(() => route.fullPath, () => {
+  if (device.value === 'mobile') handleClickOutside()
+})
+watchEffect(() => { bodyLocked.value = device.value === 'mobile' && sidebar.value.opened })
+onBeforeUnmount(() => { bodyLocked.value = false })
+onKeyStroke('Escape', () => {
+  if (device.value === 'mobile' && sidebar.value.opened) handleClickOutside()
 })
 
 function handleClickOutside() {
   useAppStore().closeSideBar({ withoutAnimation: false })
+  nextTick(() => document.getElementById('hamburger-container')?.focus())
 }
 
 const settingRef = ref(null)
@@ -72,10 +94,6 @@ function setLayout() {
   height: 100%;
   width: 100%;
 
-  &.mobile.openSidebar {
-    position: fixed;
-    top: 0;
-  }
 }
 
 .main-container:has(.fixed-header) {
@@ -89,7 +107,7 @@ function setLayout() {
   width: 100%;
   top: 0;
   height: 100%;
-  position: absolute;
+  position: fixed;
   z-index: 999;
 }
 

@@ -1,16 +1,25 @@
 <template>
   <div class="top-right-btn" :style="style">
     <el-row>
-      <el-tooltip class="item" effect="dark" :content="showSearch ? '隐藏搜索' : '显示搜索'" placement="top" v-if="search">
-        <el-button circle icon="Search" @click="toggleSearch()" />
+      <!-- 手机上图标按钮很难认出是"筛选"，换成带文字的按钮 -->
+      <el-button
+        v-if="search && isPhone"
+        class="fy-filter-toggle"
+        :class="{ 'is-active': showSearch }"
+        icon="Filter"
+        :aria-expanded="showSearch"
+        @click="toggleSearch()"
+      >{{ showSearch ? '收起筛选' : '筛选' }}</el-button>
+      <el-tooltip class="item" effect="dark" :content="showSearch ? '隐藏搜索' : '显示搜索'" placement="top" v-else-if="search">
+        <el-button circle icon="Search" :aria-label="showSearch ? '隐藏搜索' : '显示搜索'" :aria-expanded="showSearch" @click="toggleSearch()" />
       </el-tooltip>
       <el-tooltip class="item" effect="dark" content="刷新" placement="top">
-        <el-button circle icon="Refresh" @click="refresh()" />
+        <el-button circle icon="Refresh" aria-label="刷新列表" @click="refresh()" />
       </el-tooltip>
       <el-tooltip class="item" effect="dark" content="显隐列" placement="top" v-if="Object.keys(columns).length > 0">
-        <el-button circle icon="Menu" @click="showColumn()" v-if="showColumnsType == 'transfer'"/>
+        <el-button circle icon="Menu" aria-label="显示或隐藏列" @click="showColumn()" v-if="showColumnsType == 'transfer'"/>
         <el-dropdown trigger="click" :hide-on-click="false" style="padding-left: 12px" v-if="showColumnsType == 'checkbox'">
-          <el-button circle icon="Menu" />
+          <el-button circle icon="Menu" aria-label="显示或隐藏列" />
           <template #dropdown>
             <el-dropdown-menu>
               <!-- 全选/反选 按钮 -->
@@ -40,6 +49,8 @@
 </template>
 
 <script setup>
+import { useMediaQuery } from '@vueuse/core'
+
 const props = defineProps({
   /* 是否显示检索条件 */
   showSearch: {
@@ -69,6 +80,16 @@ const props = defineProps({
 })
 
 const emits = defineEmits(['update:showSearch', 'queryTable'])
+
+// 与 responsive.scss 里手机卡片列表的断点一致
+const isPhone = useMediaQuery('(max-width: 767px)')
+
+// 手机上筛选表单会占掉整个首屏，默认收起，让数据先出来；需要时点"筛选"展开
+onMounted(() => {
+  if (isPhone.value && props.search && props.showSearch) {
+    emits('update:showSearch', false)
+  }
+})
 
 // 显隐数据
 const value = ref([])

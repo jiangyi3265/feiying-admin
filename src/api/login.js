@@ -58,3 +58,13 @@ export function getCodeImg() {
     timeout: 20000
   })
 }
+
+// Uses the normal authenticated endpoint and server-side expiry/revocation checks.
+export function keepSessionAlive(token) {
+  return request({
+    url: '/getInfo',
+    method: 'get',
+    headers: { isToken: false, Authorization: 'Bearer ' + token },
+    backgroundSession: true
+  })
+}

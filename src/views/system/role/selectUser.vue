@@ -26,7 +26,7 @@
          </el-form-item>
       </el-form>
       <el-row>
-         <el-table @row-click="clickRow" ref="refTable" :data="userList" @selection-change="handleSelectionChange" height="260px">
+         <el-table v-loading="loading" @row-click="clickRow" ref="refTable" :data="userList" @selection-change="handleSelectionChange" height="260px">
             <el-table-column type="selection" width="55"></el-table-column>
             <el-table-column label="用户名称" prop="userName" :show-overflow-tooltip="true" />
             <el-table-column label="用户昵称" prop="nickName" :show-overflow-tooltip="true" />
@@ -53,7 +53,7 @@
       </el-row>
       <template #footer>
          <div class="dialog-footer">
-            <el-button type="primary" @click="handleSelectUser">确 定</el-button>
+            <el-button type="primary" :loading="submitting" :disabled="submitting || loading" @click="handleSelectUser">确 定</el-button>
             <el-button @click="visible = false">取 消</el-button>
          </div>
       </template>
@@ -76,6 +76,8 @@ const userList = ref([])
 const visible = ref(false)
 const total = ref(0)
 const userIds = ref([])
+const loading = ref(false)
+const submitting = ref(false)
 
 const queryParams = reactive({
   pageNum: 1,
@@ -87,6 +89,8 @@ const queryParams = reactive({
 
 // 显示弹框
 function show() {
+  userIds.value = []
+  queryParams.pageNum = 1
   queryParams.roleId = props.roleId
   getList()
   visible.value = true
@@ -104,9 +108,15 @@ function handleSelectionChange(selection) {
 
 // 查询表数据
 function getList() {
+  loading.value = true
   unallocatedUserList(queryParams).then(res => {
     userList.value = res.rows
     total.value = res.total
+  }).catch(() => {
+    userList.value = []
+    total.value = 0
+  }).finally(() => {
+    loading.value = false
   })
 }
 
@@ -125,16 +135,20 @@ function resetQuery() {
 const emit = defineEmits(["ok"])
 /** 选择授权用户操作 */
 function handleSelectUser() {
+  if (submitting.value || loading.value) return
   const roleId = queryParams.roleId
   const uIds = userIds.value.join(",")
   if (uIds == "") {
     proxy.$modal.msgError("请选择要分配的用户")
     return
   }
+  submitting.value = true
   authUserSelectAll({ roleId: roleId, userIds: uIds }).then(res => {
     proxy.$modal.msgSuccess(res.msg)
     visible.value = false
     emit("ok")
+  }).catch(() => {}).finally(() => {
+    submitting.value = false
   })
 }
 

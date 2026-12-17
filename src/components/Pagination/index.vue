@@ -4,9 +4,9 @@
       :background="background"
       v-model:current-page="currentPage"
       v-model:page-size="pageSize"
-      :layout="layout"
+      :layout="responsiveLayout"
       :page-sizes="pageSizes"
-      :pager-count="pagerCount"
+      :pager-count="isPhone ? 5 : pagerCount"
       :total="total"
       @size-change="handleSizeChange"
       @current-change="handleCurrentChange"
@@ -16,6 +16,9 @@
 
 <script setup>
 import { scrollTo } from '@/utils/scroll-to'
+import { useMediaQuery } from '@vueuse/core'
+
+const isPhone = useMediaQuery('(max-width: 767px)')
 
 const props = defineProps({
   total: {
@@ -39,7 +42,7 @@ const props = defineProps({
   // 移动端页码按钮的数量端默认值5
   pagerCount: {
     type: Number,
-    default: document.body.clientWidth < 992 ? 5 : 7
+    default: 7
   },
   layout: {
     type: String,
@@ -60,6 +63,7 @@ const props = defineProps({
 })
 
 const emit = defineEmits()
+const responsiveLayout = computed(() => isPhone.value ? 'total, sizes, prev, jumper, next' : props.layout)
 const currentPage = computed({
   get() {
     return props.page

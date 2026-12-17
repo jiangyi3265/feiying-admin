@@ -2,7 +2,9 @@
 
 ## 项目简介
 
-飞鹰越野管理后台，基于 RuoYi-Vue3 的 Vue 3 管理界面，保留权限路由、系统管理和常用后台组件。配套 feiying-backend 后端服务，与 feiying-app 用户端共同组成三端工程；当前侧重后台基础功能与本地界面调整，越野业务管理功能仍待接入。
+飞鹰越野管理后台，基于 RuoYi-Vue3 的 Vue 3 管理界面，保留权限路由、系统管理和常用后台组件。配套 feiying-backend 后端服务，与 feiying-app 用户端共同组成三端工程。
+
+业务页面位于 `src/views/feiying/`，接口封装位于 `src/api/feiying/`。活动编排入口在 `activity/`，团期、会员、报名及功能开关入口在 `operations/`。本地联调先按 [后端快速启动](https://github.com/jiangyi3265/feiying-backend#快速启动) 创建独立开发库。
 
 ## 技术栈
 
@@ -12,7 +14,7 @@
 | 构建 | Vite 6.4、npm 与 package-lock.json |
 | UI 与样式 | Element Plus 2.13、Sass Embedded |
 | 状态与路由 | Pinia 3、Vue Router 4 |
-| 请求与图表 | Axios、ECharts 5 |
+| 请求与图表 | Axios、ECharts 6 |
 
 本仓库沿用 JavaScript，不是 TypeScript 版本。实际版本以 `package.json` 与锁文件为准。
 
@@ -22,11 +24,11 @@
 | --- | --- | --- |
 | 后端服务 | [feiying-backend](https://github.com/jiangyi3265/feiying-backend) | 接口、认证、权限、数据存储 |
 | 管理后台 | [feiying-admin](https://github.com/jiangyi3265/feiying-admin) | Vue 3 管理界面，开发代理连接后端 |
-| 用户端 | [feiying-app](https://github.com/jiangyi3265/feiying-app) | uni-app 微信小程序与 H5，当前为 mock 演示 |
+| 用户端 | [feiying-app](https://github.com/jiangyi3265/feiying-app) | uni-app 微信小程序与 H5，已接入真实业务接口 |
 
 ## 快速启动
 
-准备 Node.js 22 与 npm，先按后端仓库说明启动 `http://localhost:8080`。
+准备 Node.js 和 npm（已使用 Node.js 24 和 npm 11 构建），先启动飞鹰后端（本项目联调默认 `http://127.0.0.1:19083`）。
 
 ```sh
 git clone https://github.com/jiangyi3265/feiying-admin.git
@@ -35,11 +37,11 @@ npm ci
 npm run dev -- --port 5173 --host 127.0.0.1
 ```
 
-访问 `http://127.0.0.1:5173`。命令覆盖项目默认的 80 端口，避免端口冲突。开发环境 `/dev-api` 由 `vite.config.js` 代理至 `http://localhost:8080`；如后端地址不同，请修改该文件中的 `baseUrl`。
+访问 `http://127.0.0.1:5173`。命令覆盖项目默认的 8081 端口。开发环境 `/dev-api` 默认代理至 `http://127.0.0.1:19083`；如地址不同，设置 `VITE_BACKEND_TARGET`，无需修改源码。
 
-登录需要已初始化数据库的本地后端；本项目不绕过验证码、登录或权限校验。越野业务菜单和接口尚不能视为已完成。
+使用本地开发库的管理账号登录，登录页仅支持记住账号。新库默认关闭部分功能，请在「团期与会员运营 → 功能开放设置」按需开启。活动需要单独发布，草稿不会显示在用户端。
 
-当前保留若依登录页的演示账户预填和客户端密码记忆示例（包括上游演示密钥），这些不是生产凭据保护方案；对外部署前应审查并关闭不适用的演示逻辑。
+地图配置模板位于 `public/map-config.json`，默认禁用。请将服务端密钥和代理配置保留在部署环境中。
 
 ```sh
 npm run build:prod

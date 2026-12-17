@@ -1,5 +1,5 @@
 <template>
-   <el-form ref="userRef" :model="form" :rules="rules" label-width="80px">
+   <el-form ref="userRef" :model="form" :rules="rules" :disabled="saving" label-width="80px">
       <el-form-item label="用户昵称" prop="nickName">
          <el-input v-model="form.nickName" maxlength="30" />
       </el-form-item>
@@ -16,7 +16,7 @@
          </el-radio-group>
       </el-form-item>
       <el-form-item>
-      <el-button type="primary" @click="submit">保存</el-button>
+      <el-button type="primary" :loading="saving" @click="submit">保存</el-button>
       <el-button type="danger" @click="close">关闭</el-button>
       </el-form-item>
    </el-form>
@@ -34,6 +34,7 @@ const props = defineProps({
 const { proxy } = getCurrentInstance()
 
 const form = ref({})
+const saving = ref(false)
 const rules = ref({
   nickName: [{ required: true, message: "用户昵称不能为空", trigger: "blur" }],
   email: [{ required: true, message: "邮箱地址不能为空", trigger: "blur" }, { type: "email", message: "请输入正确的邮箱地址", trigger: ["blur", "change"] }],
@@ -41,16 +42,19 @@ const rules = ref({
 })
 
 /** 提交按钮 */
-function submit() {
-  proxy.$refs.userRef.validate(valid => {
-    if (valid) {
-      updateUserProfile(form.value).then(() => {
-        proxy.$modal.msgSuccess("修改成功")
-        props.user.phonenumber = form.value.phonenumber
-        props.user.email = form.value.email
-      })
-    }
-  })
+async function submit() {
+  if (saving.value) return
+  saving.value = true
+  try {
+    if (!await proxy.$refs.userRef.validate().catch(() => false)) return
+    await updateUserProfile(form.value)
+    proxy.$modal.msgSuccess("修改成功")
+    Object.assign(props.user, form.value)
+  } catch {
+    // The request layer displays the reason. Preserve values for correction/retry.
+  } finally {
+    saving.value = false
+  }
 }
 
 /** 关闭按钮 */

@@ -1,5 +1,8 @@
 <template>
    <div class="app-container">
+      <el-alert v-if="loadError" title="角色信息加载失败" type="error" :closable="false" class="mb8">
+         <el-button link type="primary" @click="loadRoles">重新加载</el-button>
+      </el-alert>
       <h4 class="form-header h4">基本信息</h4>
       <el-form :model="form" label-width="80px">
          <el-row>
@@ -38,7 +41,7 @@
 
       <el-form label-width="100px">
          <div style="text-align: center;margin-left:-120px;margin-top:30px;">
-            <el-button type="primary" @click="submitForm()">提交</el-button>
+            <el-button type="primary" :loading="submitting" :disabled="loading || loadError || submitting || !form.userId" @click="submitForm()">提交</el-button>
             <el-button @click="close()">返回</el-button>
          </div>
       </el-form>
@@ -52,6 +55,8 @@ const route = useRoute()
 const { proxy } = getCurrentInstance()
 
 const loading = ref(true)
+const loadError = ref(false)
+const submitting = ref(false)
 const total = ref(0)
 const pageNum = ref(1)
 const pageSize = ref(10)
@@ -93,18 +98,23 @@ function close() {
 
 /** 提交按钮 */
 function submitForm() {
+  if (loading.value || loadError.value || submitting.value || !form.value.userId) return
+  submitting.value = true
   const userId = form.value.userId
   const rIds = roleIds.value.join(",")
   updateAuthRole({ userId: userId, roleIds: rIds }).then(() => {
     proxy.$modal.msgSuccess("授权成功")
     close()
+  }).catch(() => {}).finally(() => {
+    submitting.value = false
   })
 }
 
-(() => {
+function loadRoles() {
   const userId = route.params && route.params.userId
   if (userId) {
     loading.value = true
+    loadError.value = false
     getAuthRole(userId).then(response => {
       form.value = response.user
       roles.value = response.roles
@@ -116,8 +126,14 @@ function submitForm() {
           }
         })
       })
+    }).catch(() => {
+      roles.value = []
+      total.value = 0
+      loadError.value = true
+    }).finally(() => {
       loading.value = false
     })
   }
-})()
+}
+loadRoles()
 </script>

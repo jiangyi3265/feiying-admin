@@ -136,7 +136,7 @@
          </el-form>
          <template #footer>
             <div class="dialog-footer">
-               <el-button type="primary" @click="submitForm">确 定</el-button>
+               <el-button type="primary" :loading="submitting" :disabled="submitting" @click="submitForm">确 定</el-button>
                <el-button @click="cancel">取 消</el-button>
             </div>
          </template>
@@ -184,6 +184,10 @@ function getList() {
   listPost(queryParams.value).then(response => {
     postList.value = response.rows
     total.value = response.total
+  }).catch(() => {
+    postList.value = []
+    total.value = 0
+  }).finally(() => {
     loading.value = false
   })
 }
@@ -241,28 +245,34 @@ function handleUpdate(row) {
     form.value = response.data
     open.value = true
     title.value = "修改岗位"
-  })
+  }).catch(() => {})
 }
 
 /** 提交按钮 */
-function submitForm() {
-  proxy.$refs["postRef"].validate(valid => {
-    if (valid) {
-      if (form.value.postId != undefined) {
-        updatePost(form.value).then(() => {
+const submitting = ref(false)
+async function submitForm() {
+  if (submitting.value) return
+  submitting.value = true
+  try {
+    if (!await proxy.$refs['postRef'].validate().catch(() => false)) return
+    if (form.value.postId != undefined) {
+        await updatePost(form.value).then(() => {
           proxy.$modal.msgSuccess("修改成功")
           open.value = false
           getList()
         })
       } else {
-        addPost(form.value).then(() => {
+        await addPost(form.value).then(() => {
           proxy.$modal.msgSuccess("新增成功")
           open.value = false
           getList()
         })
       }
-    }
-  })
+  } catch {
+    // The request interceptor displays the error; keep the form for retry.
+  } finally {
+    submitting.value = false
+  }
 }
 
 /** 删除按钮操作 */

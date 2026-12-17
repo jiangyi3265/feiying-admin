@@ -116,16 +116,16 @@
          <el-table-column label="操作" align="center" class-name="small-padding fixed-width">
             <template #default="scope">
               <el-tooltip content="修改" placement="top" v-if="scope.row.roleId !== 1">
-                <el-button link type="primary" icon="Edit" @click="handleUpdate(scope.row)" v-hasPermi="['system:role:edit']"></el-button>
+                <el-button link type="primary" icon="Edit" aria-label="修改" @click="handleUpdate(scope.row)" v-hasPermi="['system:role:edit']"></el-button>
               </el-tooltip>
               <el-tooltip content="删除" placement="top" v-if="scope.row.roleId !== 1">
-                <el-button link type="primary" icon="Delete" @click="handleDelete(scope.row)" v-hasPermi="['system:role:remove']"></el-button>
+                <el-button link type="primary" icon="Delete" aria-label="删除" @click="handleDelete(scope.row)" v-hasPermi="['system:role:remove']"></el-button>
               </el-tooltip>
               <el-tooltip content="数据权限" placement="top" v-if="scope.row.roleId !== 1">
-                <el-button link type="primary" icon="CircleCheck" @click="handleDataScope(scope.row)" v-hasPermi="['system:role:edit']"></el-button>
+                <el-button link type="primary" icon="CircleCheck" aria-label="数据权限" @click="handleDataScope(scope.row)" v-hasPermi="['system:role:edit']"></el-button>
               </el-tooltip>
               <el-tooltip content="分配用户" placement="top" v-if="scope.row.roleId !== 1">
-                <el-button link type="primary" icon="User" @click="handleAuthUser(scope.row)" v-hasPermi="['system:role:edit']"></el-button>
+                <el-button link type="primary" icon="User" aria-label="分配用户" @click="handleAuthUser(scope.row)" v-hasPermi="['system:role:edit']"></el-button>
               </el-tooltip>
             </template>
          </el-table-column>
@@ -189,7 +189,7 @@
          </el-form>
          <template #footer>
             <div class="dialog-footer">
-               <el-button type="primary" @click="submitForm">确 定</el-button>
+               <el-button type="primary" :loading="submitting" :disabled="submitting" @click="submitForm">确 定</el-button>
                <el-button @click="cancel">取 消</el-button>
             </div>
          </template>
@@ -233,7 +233,7 @@
          </el-form>
          <template #footer>
             <div class="dialog-footer">
-               <el-button type="primary" @click="submitDataScope">确 定</el-button>
+               <el-button type="primary" :loading="submittingScope" :disabled="submittingScope" @click="submitDataScope">确 定</el-button>
                <el-button @click="cancelDataScope">取 消</el-button>
             </div>
          </template>
@@ -302,6 +302,10 @@ function getList() {
   listRole(proxy.addDateRange(queryParams.value, dateRange.value)).then(response => {
     roleList.value = response.rows
     total.value = response.total
+  }).catch(() => {
+    roleList.value = []
+    total.value = 0
+  }).finally(() => {
     loading.value = false
   })
 }
@@ -377,7 +381,7 @@ function handleAuthUser(row) {
 
 /** 查询菜单树结构 */
 function getMenuTreeselect() {
-  menuTreeselect().then(response => {
+  return menuTreeselect().then(response => {
     menuOptions.value = response.data
   })
 }
@@ -417,34 +421,32 @@ function reset() {
 }
 
 /** 添加角色 */
-function handleAdd() {
+async function handleAdd() {
   reset()
-  getMenuTreeselect()
-  open.value = true
-  title.value = "添加角色"
+  try {
+    await getMenuTreeselect()
+    title.value = "添加角色"
+    open.value = true
+  } catch {
+    // Do not allow saving a role when its permission tree failed to load.
+  }
 }
 
 /** 修改角色 */
-function handleUpdate(row) {
+async function handleUpdate(row) {
   reset()
   const roleId = row.roleId || ids.value
-  const roleMenu = getRoleMenuTreeselect(roleId)
-  getRole(roleId).then(response => {
+  try {
+    const [response, roleMenu] = await Promise.all([getRole(roleId), getRoleMenuTreeselect(roleId)])
     form.value = response.data
     form.value.roleSort = Number(form.value.roleSort)
+    title.value = "修改角色"
     open.value = true
-    nextTick(() => {
-      roleMenu.then((res) => {
-        let checkedKeys = res.checkedKeys
-        checkedKeys.forEach((v) => {
-          nextTick(() => {
-            menuRef.value.setChecked(v, true, false)
-          })
-        })
-      })
-    })
-  })
-  title.value = "修改角色"
+    await nextTick()
+    roleMenu.checkedKeys.forEach(key => menuRef.value.setChecked(key, true, false))
+  } catch {
+    // Keep the dialog closed until both the role and permission tree are available.
+  }
 }
 
 /** 根据角色ID查询菜单树结构 */
@@ -507,26 +509,32 @@ function getMenuAllCheckedKeys() {
 }
 
 /** 提交按钮 */
-function submitForm() {
-  proxy.$refs["roleRef"].validate(valid => {
-    if (valid) {
-      if (form.value.roleId != undefined) {
+const submitting = ref(false)
+async function submitForm() {
+  if (submitting.value) return
+  submitting.value = true
+  try {
+    if (!await proxy.$refs['roleRef'].validate().catch(() => false)) return
+    if (form.value.roleId != undefined) {
         form.value.menuIds = getMenuAllCheckedKeys()
-        updateRole(form.value).then(() => {
+        await updateRole(form.value).then(() => {
           proxy.$modal.msgSuccess("修改成功")
           open.value = false
           getList()
         })
       } else {
         form.value.menuIds = getMenuAllCheckedKeys()
-        addRole(form.value).then(() => {
+        await addRole(form.value).then(() => {
           proxy.$modal.msgSuccess("新增成功")
           open.value = false
           getList()
         })
       }
-    }
-  })
+  } catch {
+    // The request interceptor displays the error; keep the form for retry.
+  } finally {
+    submitting.value = false
+  }
 }
 
 /** 取消按钮 */
@@ -543,34 +551,35 @@ function dataScopeSelectChange(value) {
 }
 
 /** 分配数据权限操作 */
-function handleDataScope(row) {
+async function handleDataScope(row) {
   reset()
-  const deptTreeSelect = getDeptTree(row.roleId)
-  getRole(row.roleId).then(response => {
+  try {
+    const [response, tree] = await Promise.all([getRole(row.roleId), getDeptTree(row.roleId)])
     form.value = response.data
+    title.value = "分配数据权限"
     openDataScope.value = true
-    nextTick(() => {
-      deptTreeSelect.then(res => {
-        nextTick(() => {
-          if (deptRef.value) {
-            deptRef.value.setCheckedKeys(res.checkedKeys)
-          }
-        })
-      })
-    })
-  })
-  title.value = "分配数据权限"
+    await nextTick()
+    deptRef.value.setCheckedKeys(tree.checkedKeys)
+  } catch {
+    // Loading failure must not expose a partially initialized permission form.
+  }
 }
 
 /** 提交按钮（数据权限） */
-function submitDataScope() {
-  if (form.value.roleId != undefined) {
+const submittingScope = ref(false)
+async function submitDataScope() {
+  if (submittingScope.value || form.value.roleId == undefined) return
+  submittingScope.value = true
+  try {
     form.value.deptIds = getDeptAllCheckedKeys()
-    dataScope(form.value).then(() => {
-      proxy.$modal.msgSuccess("修改成功")
-      openDataScope.value = false
-      getList()
-    })
+    await dataScope(form.value)
+    proxy.$modal.msgSuccess("修改成功")
+    openDataScope.value = false
+    getList()
+  } catch {
+    // The interceptor displays the error; preserve the selection for retry.
+  } finally {
+    submittingScope.value = false
   }
 }
 

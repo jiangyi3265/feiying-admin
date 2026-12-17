@@ -42,11 +42,13 @@ router.beforeEach((to, from, next) => {
             })
             next({ ...to, replace: true }) // hack方法 确保addRoutes已完成
           })
-        }).catch(err => {
-          useUserStore().logOut().then(() => {
-            ElMessage.error(err)
-            next({ path: '/' })
-          })
+        }).catch(async err => {
+          // An expired session must reach login even if the logout request fails.
+          await useUserStore().logOut().catch(() => {})
+          isRelogin.show = false
+          ElMessage.error(err?.response?.status === 401 ? '登录已失效，请重新登录' : (typeof err === 'string' ? err : (err?.message || '登录已失效，请重新登录')))
+          next({ path: '/login', query: { redirect: to.fullPath }, replace: true })
+          NProgress.done()
         })
       } else {
         next()

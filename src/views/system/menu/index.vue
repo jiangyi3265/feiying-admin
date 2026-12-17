@@ -280,7 +280,7 @@
          </el-form>
          <template #footer>
             <div class="dialog-footer">
-               <el-button type="primary" @click="submitForm">确 定</el-button>
+               <el-button type="primary" :loading="submitting" :disabled="submitting" @click="submitForm">确 定</el-button>
                <el-button @click="cancel">取 消</el-button>
             </div>
          </template>
@@ -326,6 +326,9 @@ function getList() {
   loading.value = true
   listMenu(queryParams.value).then(response => {
     menuList.value = proxy.handleTree(response.data, "menuId")
+  }).catch(() => {
+    menuList.value = []
+  }).finally(() => {
     loading.value = false
   })
 }
@@ -414,28 +417,34 @@ async function handleUpdate(row) {
     form.value = response.data
     open.value = true
     title.value = "修改菜单"
-  })
+  }).catch(() => {})
 }
 
 /** 提交按钮 */
-function submitForm() {
-  proxy.$refs["menuRef"].validate(valid => {
-    if (valid) {
-      if (form.value.menuId != undefined) {
-        updateMenu(form.value).then(response => {
+const submitting = ref(false)
+async function submitForm() {
+  if (submitting.value) return
+  submitting.value = true
+  try {
+    if (!await proxy.$refs['menuRef'].validate().catch(() => false)) return
+    if (form.value.menuId != undefined) {
+        await updateMenu(form.value).then(response => {
           proxy.$modal.msgSuccess("修改成功")
           open.value = false
           getList()
         })
       } else {
-        addMenu(form.value).then(response => {
+        await addMenu(form.value).then(response => {
           proxy.$modal.msgSuccess("新增成功")
           open.value = false
           getList()
         })
       }
-    }
-  })
+  } catch {
+    // The request interceptor displays the error; keep the form for retry.
+  } finally {
+    submitting.value = false
+  }
 }
 
 /** 删除按钮操作 */
